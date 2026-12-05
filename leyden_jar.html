@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <title>だいたい4分で詳しくなる電気の話</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
@@ -126,6 +127,27 @@
   .card-time { font-size: 0.75rem; color: #64748b; font-family: monospace; }
   .chapter-card.active .card-time { color: #0369a1; font-weight: bold; }
   .card-title { font-size: 0.86rem; font-weight: bold; margin-top: 2px; line-height: 1.35; color: #1e293b; }
+  /* スマホ・タブレットでの拡大許可とレイアウト自動調整 */
+  @media (max-width: 900px) {
+    body, html {
+      overflow: auto;
+      height: auto;
+    }
+    .main-container {
+      flex-direction: column;
+      height: auto;
+      padding: 12px;
+      gap: 16px;
+    }
+    .sidebar-col {
+      width: 100%;
+      max-height: 360px;
+    }
+    .shortcut-guide {
+      display: none;
+    }
+  }
+
 </style>
 </head>
 <body>
