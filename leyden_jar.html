@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>だいたい3分で詳しくなる電気の話</title>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  body, html {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background-color: #f4f7fb; color: #1e293b;
+    font-family: 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+    overflow: hidden;
+  }
+
+  header {
+    height: 52px; padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: #ffffff; border-bottom: 1px solid #e2e8f0;
+  }
+  .header-title {
+    display: flex; align-items: center; gap: 12px;
+    font-weight: bold; font-size: 1rem; letter-spacing: 0.04em; color: #0f172a;
+  }
+  .accent-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #0284c7; box-shadow: 0 0 8px rgba(2, 132, 199, 0.4);
+  }
+  .shortcut-guide { font-size: 0.8rem; color: #64748b; font-family: monospace; }
+
+  .main-container {
+    display: flex; height: calc(100vh - 52px); padding: 24px 28px; gap: 24px;
+    max-width: 1600px; margin: 0 auto;
+  }
+
+  .primary-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  .player-wrapper {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    background: #ffffff; border-radius: 12px; overflow: hidden;
+    border: 1px solid #cbd5e1; box-shadow: 0 8px 25px rgba(15, 23, 42, 0.08);
+  }
+  #videoCanvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+  .player-controls {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(transparent, rgba(15, 23, 42, 0.85));
+    padding: 20px 20px 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .progress-area {
+    width: 100%; height: 14px; padding: 4px 0;
+    cursor: pointer; position: relative; display: flex; align-items: center;
+  }
+  .progress-track {
+    width: 100%; height: 5px; background: rgba(255, 255, 255, 0.35);
+    border-radius: 3px; position: relative; transition: height 0.12s;
+  }
+  .progress-area:hover .progress-track,
+  .progress-area.dragging .progress-track { height: 7px; }
+  .progress-filled {
+    height: 100%; width: 0%; background: #0ea5e9; border-radius: 3px; position: relative;
+  }
+  .progress-filled::after {
+    content: ''; position: absolute; right: -7px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px; background: #fff; border: 2.5px solid #0284c7; border-radius: 50%;
+    transition: transform 0.1s;
+  }
+  .progress-area.dragging .progress-filled::after { transform: translateY(-50%) scale(1.25); }
+
+  .control-buttons { display: flex; align-items: center; justify-content: space-between; }
+  .btn-group { display: flex; align-items: center; gap: 18px; }
+  .icon-btn {
+    background: none; border: none; color: #ffffff; cursor: pointer;
+    padding: 4px; display: flex; align-items: center; justify-content: center;
+    transition: color 0.2s, transform 0.1s;
+  }
+  .icon-btn:hover { color: #38bdf8; transform: scale(1.1); }
+  .time-text { font-family: monospace; font-size: 0.9rem; color: #f8fafc; }
+
+  .video-meta {
+    margin-top: 16px; padding: 16px 20px;
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
+  }
+  .video-title { font-size: 1.25rem; font-weight: bold; margin: 0 0 6px 0; color: #0f172a; }
+  .video-desc { font-size: 0.9rem; color: #475569; margin: 0; }
+
+  .sidebar-col {
+    width: 360px; flex-shrink: 0; display: flex; flex-direction: column;
+    background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 14px 18px; border-bottom: 1px solid #e2e8f0;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.95rem; font-weight: bold; color: #0f172a;
+  }
+  .status-indicator {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.75rem; padding: 4px 10px; border-radius: 4px;
+    background: #e0f2fe; color: #0284c7; font-family: monospace; font-weight: bold;
+  }
+  .status-indicator.paused { background: #f1f5f9; color: #64748b; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .sidebar-list {
+    flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    scroll-behavior: smooth;
+  }
+  .sidebar-list::-webkit-scrollbar { width: 5px; }
+  .sidebar-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+  .chapter-card {
+    display: flex; gap: 12px; padding: 10px; border-radius: 8px;
+    background: #f8fafc; border: 1px solid #e2e8f0; cursor: pointer;
+    transition: all 0.25s ease; opacity: 0.65;
+  }
+  .chapter-card:hover { opacity: 0.95; background: #f1f5f9; }
+  .chapter-card.active {
+    opacity: 1; background: #e0f2fe; border-color: #0284c7; transform: translateX(4px);
+  }
+  .thumb-box {
+    width: 84px; height: 48px; border-radius: 6px; background: #ffffff;
+    border: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem; font-weight: bold; letter-spacing: 0.04em; color: #0284c7;
+    flex-shrink: 0; font-family: monospace;
+  }
+  .chapter-card.active .thumb-box { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+  .card-info { display: flex; flex-direction: column; justify-content: center; }
+  .card-time { font-size: 0.75rem; color: #64748b; font-family: monospace; }
+  .chapter-card.active .card-time { color: #0369a1; font-weight: bold; }
+  .card-title { font-size: 0.86rem; font-weight: bold; margin-top: 2px; line-height: 1.35; color: #1e293b; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <span class="accent-dot"></span>
+    <span>SCIENCE VISUAL ARCHIVE</span>
+  </div>
+  <div class="shortcut-guide">[SPACE] PLAY / PAUSE &nbsp;|&nbsp; [LEFT / RIGHT] SEEK</div>
+</header>
+
+<div class="main-container">
+  <div class="primary-col">
+    <div class="player-wrapper" id="playerWrapper">
+      <canvas id="videoCanvas" width="1280" height="720" onclick="togglePlay()"></canvas>
+
+      <div class="player-controls">
+        <div class="progress-area" id="progressArea">
+          <div class="progress-track">
+            <div class="progress-filled" id="progressBar"></div>
+          </div>
+        </div>
+
+        <div class="control-buttons">
+          <div class="btn-group">
+            <button class="icon-btn" id="playPauseBtn" onclick="togglePlay()" title="再生 / 一時停止">
+              <svg id="iconPlay" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="6,4 20,12 6,20"></polygon>
+              </svg>
+              <svg id="iconPause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                <rect x="6" y="4" width="4" height="16"></rect>
+                <rect x="14" y="4" width="4" height="16"></rect>
+              </svg>
+            </button>
+
+            <button class="icon-btn" onclick="skipTime(5)" title="5秒進む">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="4,5 14,12 4,19"></polygon>
+                <rect x="16" y="5" width="3" height="14"></rect>
+              </svg>
+            </button>
+
+            <button class="icon-btn" id="muteBtn" onclick="toggleMute()" title="音声オン / オフ">
+              <svg id="iconVolOn" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg id="iconVolOff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+
+            <span class="time-text" id="timeDisplay">0:00 / 3:35</span>
+          </div>
+
+          <div class="btn-group">
+            <span style="font-size:0.75rem; color:#cbd5e1; font-family:monospace;">HD 60FPS</span>
+            <button class="icon-btn" onclick="toggleFullscreen()" title="全画面表示">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="video-meta">
+      <h1 class="video-title">だいたい3分で詳しくなる電気の話</h1>
+      <p class="video-desc">VOICEVOX:ずんだもん ／ 静電気の正体である「陽子と電子」、2重コップで作るライデン瓶の仕組み、そして宇宙のオーロラまでをわかりやすく解説します。</p>
+    </div>
+  </div>
+
+  <div class="sidebar-col">
+    <div class="sidebar-header">
+      <span>チャプター構成</span>
+      <span class="status-indicator paused" id="sidebarStatus">
+        <span class="status-dot"></span>
+        <span id="statusText">PAUSED</span>
+      </span>
+    </div>
+    <div class="sidebar-list" id="sidebarList"></div>
+  </div>
+</div>
+<script>
+  const canvas = document.getElementById('videoCanvas');
+  const ctx = canvas.getContext('2d');
+  const iconPlay = document.getElementById('iconPlay');
+  const iconPause = document.getElementById('iconPause');
+  const iconVolOn = document.getElementById('iconVolOn');
+  const iconVolOff = document.getElementById('iconVolOff');
+  const progressArea = document.getElementById('progressArea');
+  const progressBar = document.getElementById('progressBar');
+  const timeDisplay = document.getElementById('timeDisplay');
+  const sidebarStatus = document.getElementById('sidebarStatus');
+  const statusText = document.getElementById('statusText');
+  const sidebarList = document.getElementById('sidebarList');
+
+  // セリフの長いパートを3〜4秒ずつ延長した全215秒（3分35秒）構成
+  const TOTAL_DURATION = 215;
+  let currentTime = 0;
+  let isPlaying = false;
+  let isMuted = false;
+  let isDraggingSeek = false;
+  let lastTimestamp = 0;
+  let sparkPlayed = false;
+
+  const VOICE_TRACKS = [
+    { key: "v01", time: 5.0,   file: "voice_01.wav" }, // 0:05〜0:12 (7秒)
+    { key: "v02", time: 12.0,  file: "voice_02.wav" }, // 0:12〜0:22 (10秒)
+    { key: "v03", time: 22.0,  file: "voice_03.wav" }, // 0:22〜0:28 (6秒)
+    { key: "v04", time: 28.0,  file: "voice_04.wav" }, // 0:28〜0:35 (7秒)
+    { key: "v05", time: 35.0,  file: "voice_05.wav" }, // 0:35〜0:52 (17秒)
+    { key: "v06", time: 52.0,  file: "voice_06.wav" }, // 0:52〜1:09 (17秒)
+    { key: "v07", time: 69.0,  file: "voice_07.wav" }, // 1:09〜1:26 (17秒)
+    { key: "v08", time: 86.0,  file: "voice_08.wav" }, // 1:26〜1:33 (7秒)
+    { key: "v09", time: 93.0,  file: "voice_09.wav" }, // 1:33〜1:40 (7秒)
+    { key: "v10", time: 100.0, file: "voice_10.wav" }, // 1:40〜1:48 (8秒)
+    { key: "v11", time: 108.0, file: "voice_11.wav" }, // 1:48〜2:01 (13秒)
+    { key: "v12", time: 121.0, file: "voice_12.wav" }, // 2:01〜2:14 (13秒)
+    { key: "v13", time: 134.0, file: "voice_13.wav" }, // 2:14〜2:27 (13秒)
+    { key: "v14", time: 147.0, file: "voice_14.wav" }, // 2:27〜2:40 (13秒)
+    { key: "v15", time: 160.0, file: "voice_15.wav" }, // 2:40〜2:53 (13秒)
+    { key: "v16", time: 173.0, file: "voice_16.wav" }, // 2:53〜3:06 (13秒)
+    { key: "v17", time: 186.0, file: "voice_17.wav" }, // 3:06〜3:24 (18秒)
+    { key: "v18", time: 204.0, file: "voice_18.wav" }  // 3:24〜3:35 (11秒 ※まとめもゆったり確保したい場合はここが終盤)
+  ];
+  // ※v18（まとめ）もセリフが長いため、198秒開始〜215秒終了（17秒間）に最適化
+  VOICE_TRACKS[16].time = 181.0; // v17: 3:01〜3:18 (17秒)
+  VOICE_TRACKS[17].time = 198.0; // v18: 3:18〜3:35 (17秒)
+
+  let currentVoiceAudio = null;
+  let lastTriggeredVoiceKey = "";
+
+  function syncVoiceTracks(t) {
+    if (!isPlaying || isMuted || isDraggingSeek) return;
+    for (let i = 0; i < VOICE_TRACKS.length; i++) {
+      const tr = VOICE_TRACKS[i];
+      if (t >= tr.time && t < tr.time + 0.4 && lastTriggeredVoiceKey !== tr.key) {
+        lastTriggeredVoiceKey = tr.key;
+        if (currentVoiceAudio) { currentVoiceAudio.pause(); }
+        currentVoiceAudio = new Audio(tr.file);
+        currentVoiceAudio.play().catch(() => {});
+        break;
+      }
+    }
+  }
+
+  function stopVoiceAudio() {
+    if (currentVoiceAudio) { currentVoiceAudio.pause(); }
+    lastTriggeredVoiceKey = "";
+  }
+
+  let audioCtx = null;
+  function toggleMute() {
+    isMuted = !isMuted;
+    iconVolOn.style.display = isMuted ? 'none' : 'block';
+    iconVolOff.style.display = isMuted ? 'block' : 'none';
+    if (isMuted) stopVoiceAudio();
+  }
+
+  const CHAPTERS = [
+    { time: 0,   label: "0:00", title: "だいたい3分で詳しくなる電気の話", tag: "TITLE" },
+    { time: 5,   label: "0:05", title: "導入：なぜ静電気が起こるの？", tag: "INTRO" },
+    { time: 35,  label: "0:35", title: "電子の話：原子・陽子と電子", tag: "ELECTRON" },
+    { time: 86,  label: "1:26", title: "身近な電気：みんなマイナス電気！", tag: "EXAMPLES" },
+    { time: 108, label: "1:48", title: "ライデン瓶①：こすってためる", tag: "STEP 01" },
+    { time: 134, label: "2:14", title: "ライデン瓶②：ベロに沿わせて移す", tag: "STEP 02" },
+    { time: 160, label: "2:40", title: "ライデン瓶③：つないでバチッ！", tag: "STEP 03" },
+    { time: 181, label: "3:01", title: "プラズマとオーロラ・まとめ", tag: "SUMMARY" }
+  ];
+
+  CHAPTERS.forEach((ch, idx) => {
+    const card = document.createElement('div');
+    card.className = 'chapter-card';
+    card.id = `chap-${idx}`;
+    card.innerHTML = `
+      <div class="thumb-box">${ch.tag}</div>
+      <div class="card-info">
+        <span class="card-time">${ch.label}</span>
+        <span class="card-title">${ch.title}</span>
+      </div>
+    `;
+    card.onclick = () => {
+      currentTime = ch.time;
+      if (currentTime === 0 && isPlaying) currentTime = 0.05;
+      stopVoiceAudio();
+      updateUI();
+    };
+    sidebarList.appendChild(card);
+  });
+
+  function togglePlay() {
+    if (currentTime >= TOTAL_DURATION) {
+      currentTime = 0.05;
+      isPlaying = true;
+      iconPlay.style.display = 'none';
+      iconPause.style.display = 'block';
+      sidebarStatus.classList.remove('paused');
+      statusText.textContent = 'SYNCING';
+      stopVoiceAudio();
+      updateUI();
+      return;
+    }
+
+    isPlaying = !isPlaying;
+    iconPlay.style.display = isPlaying ? 'none' : 'block';
+    iconPause.style.display = isPlaying ? 'block' : 'none';
+
+    if (isPlaying) {
+      sidebarStatus.classList.remove('paused');
+      statusText.textContent = 'SYNCING';
+      if (currentTime === 0) currentTime = 0.05;
+    } else {
+      sidebarStatus.classList.add('paused');
+      statusText.textContent = 'PAUSED';
+      stopVoiceAudio();
+    }
+    updateUI();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.code === 'ArrowRight') skipTime(5);
+    else if (e.code === 'ArrowLeft') skipTime(-5);
+  });
+
+  function updateSeekFromMouse(clientX) {
+    const rect = progressArea.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    currentTime = ratio * TOTAL_DURATION;
+    stopVoiceAudio();
+    updateUI();
+  }
+  progressArea.addEventListener('mousedown', (e) => {
+    isDraggingSeek = true;
+    progressArea.classList.add('dragging');
+    stopVoiceAudio();
+    updateSeekFromMouse(e.clientX);
+  });
+  window.addEventListener('mousemove', (e) => { if (isDraggingSeek) updateSeekFromMouse(e.clientX); });
+  window.addEventListener('mouseup', () => {
+    if (isDraggingSeek) { isDraggingSeek = false; progressArea.classList.remove('dragging'); }
+  });
+
+  function skipTime(sec) {
+    currentTime = Math.max(0, Math.min(TOTAL_DURATION, currentTime + sec));
+    stopVoiceAudio();
+    updateUI();
+  }
+
+  function toggleFullscreen() {
+    const wrapper = document.getElementById('playerWrapper');
+    if (!document.fullscreenElement) wrapper.requestFullscreen();
+    else document.exitFullscreen();
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s < 10 ? '0' + s : s}`;
+  }
+
+  function updateUI() {
+    const pct = (currentTime / TOTAL_DURATION) * 100;
+    progressBar.style.width = `${pct}%`;
+    timeDisplay.textContent = `${formatTime(currentTime)} / ${formatTime(TOTAL_DURATION)}`;
+
+    let activeIdx = 0;
+    CHAPTERS.forEach((ch, idx) => { if (currentTime >= ch.time) activeIdx = idx; });
+    CHAPTERS.forEach((_, idx) => {
+      const el = document.getElementById(`chap-${idx}`);
+      if (idx === activeIdx) {
+        if (!el.classList.contains('active')) {
+          el.classList.add('active');
+          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      } else {
+        el.classList.remove('active');
+      }
+    });
+  }
+  function playRichSparkSound() {
+    if (isMuted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+
+      const dur = 0.28;
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        const env = Math.pow(1 - i / data.length, 1.8);
+        const crackle = Math.random() > 0.72 ? (Math.random() * 2 - 1) : (Math.random() * 0.2 - 0.1);
+        data[i] = crackle * env;
+      }
+      const noise = audioCtx.createBufferSource(); noise.buffer = buf;
+      const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
+      const nGain = audioCtx.createGain(); nGain.gain.setValueAtTime(0.95, now);
+      noise.connect(hp); hp.connect(nGain); nGain.connect(audioCtx.destination);
+      noise.start(now);
+
+      const osc = audioCtx.createOscillator();
+      const oGain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(35, now + 0.15);
+      oGain.gain.setValueAtTime(0.55, now);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(oGain); oGain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.15);
+    } catch (e) {}
+  }
+
+  function drawCleanCanvas() {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillStyle = '#e2e8f0';
+    for (let x = 40; x < 1280; x += 40) {
+      for (let y = 40; y < 720; y += 40) {
+        ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  function drawTopHeader(badge, mainTitle) {
+    ctx.save();
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath(); ctx.roundRect(56, 28, 124, 30, 15); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(badge, 118, 48);
+
+    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(mainTitle, 196, 54);
+    ctx.restore();
+  }
+
+  function drawSubtitle(line1, line2 = "") {
+    ctx.save();
+    const boxW = 1040;
+    const boxH = line2 ? 78 : 54;
+    const boxX = (1280 - boxW) / 2;
+    const boxY = line2 ? 556 : 576;
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5;
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.08)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+    ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 12); ctx.fill();
+    ctx.shadowBlur = 0; ctx.stroke();
+
+    ctx.fillStyle = '#1e293b'; ctx.font = 'bold 21px sans-serif'; ctx.textAlign = 'center';
+    if (line2) {
+      ctx.fillText(line1, 640, boxY + 31);
+      ctx.fillStyle = '#475569'; ctx.font = 'bold 19px sans-serif';
+      ctx.fillText(line2, 640, boxY + 60);
+    } else {
+      ctx.fillText(line1, 640, boxY + 34);
+    }
+    ctx.restore();
+  }
+
+  function drawProton(x, y, r = 22) {
+    ctx.save();
+    const grad = ctx.createRadialGradient(x - r*0.3, y - r*0.3, r*0.1, x, y, r);
+    grad.addColorStop(0, '#fca5a5'); grad.addColorStop(0.4, '#ef4444'); grad.addColorStop(1, '#b91c1c');
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad; ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = `bold ${Math.floor(r * 1.1)}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('＋', x, y + 1);
+    ctx.restore();
+  }
+
+  function drawElectron(x, y, r = 11) {
+    ctx.save();
+    const grad = ctx.createRadialGradient(x - r*0.3, y - r*0.3, r*0.1, x, y, r);
+    grad.addColorStop(0, '#bae6fd'); grad.addColorStop(0.4, '#0ea5e9'); grad.addColorStop(1, '#0369a1');
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad; ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = `bold ${Math.floor(r * 1.2)}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('−', x, y + 1);
+    ctx.restore();
+  }
+
+  function drawRealisticLightning(x1, y1, x2, y2, displace, width = 4) {
+    if (displace < 3) {
+      ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    } else {
+      let mx = (x1 + x2) / 2 + (Math.random() - 0.5) * displace;
+      let my = (y1 + y2) / 2 + (Math.random() - 0.5) * displace;
+      drawRealisticLightning(x1, y1, mx, my, displace / 2, width);
+      drawRealisticLightning(mx, my, x2, y2, displace / 2, width);
+      if (displace > 20 && Math.random() > 0.65) {
+        const bx = mx + (Math.random() - 0.5) * 80;
+        const by = my + (Math.random() - 0.5) * 80;
+        drawRealisticLightning(mx, my, bx, by, displace / 2.5, width * 0.45);
+      }
+    }
+  }
+  function drawMangaBolt(cx, cy, scale = 1, angle = 0, fillColor = '#facc15') {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = fillColor;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+
+    ctx.beginPath();
+    ctx.moveTo(8, -42);
+    ctx.lineTo(-18, 4);
+    ctx.lineTo(-2, 4);
+    ctx.lineTo(-12, 42);
+    ctx.lineTo(20, -6);
+    ctx.lineTo(2, -6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDoorknobSpark(cx, cy, t) {
+    ctx.save();
+    ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.roundRect(cx - 120, cy - 110, 120, 220, 12); ctx.fill();
+    ctx.fillStyle = '#64748b'; ctx.fillRect(cx - 25, cy - 12, 55, 24);
+    ctx.beginPath(); ctx.arc(cx + 35, cy, 24, 0, Math.PI * 2); ctx.fillStyle = '#475569'; ctx.fill();
+
+    const fingerX = cx + 88 + Math.sin(t * 6) * 5;
+    ctx.fillStyle = '#fdba74'; ctx.beginPath(); ctx.roundRect(fingerX, cy - 12, 75, 24, 12); ctx.fill();
+
+    const pulse = 0.85 + Math.sin(t * 14) * 0.15;
+    drawMangaBolt(cx + 72, cy - 18, 0.7 * pulse, -0.4, '#38bdf8');
+    drawMangaBolt(cx + 72, cy + 20, 0.65 * pulse, 2.5, '#facc15');
+    ctx.restore();
+  }
+
+  function drawOutletFlow(cx, cy, t) {
+    ctx.save();
+    ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(cx - 150, cy - 70, 90, 140, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(cx - 75, cy - 28, 45, 56, 8); ctx.fill();
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(cx - 30, cy); ctx.lineTo(cx + 160, cy); ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      const prog = ((t * 1.8 + i * 0.25) % 1);
+      drawElectron(cx - 20 + prog * 175, cy, 9);
+    }
+    ctx.restore();
+  }
+
+  function drawElectricMascotThunder(cx, cy, t) {
+    ctx.save();
+    const mx = cx - 85, my = cy + 30;
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.moveTo(mx - 22, my - 35); ctx.lineTo(mx - 42, my - 85); ctx.lineTo(mx - 6, my - 45); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(mx + 22, my - 35); ctx.lineTo(mx + 42, my - 85); ctx.lineTo(mx + 6, my - 45); ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.moveTo(mx - 34, my - 66); ctx.lineTo(mx - 42, my - 85); ctx.lineTo(mx - 24, my - 69); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(mx + 34, my - 66); ctx.lineTo(mx + 42, my - 85); ctx.lineTo(mx + 24, my - 69); ctx.fill();
+
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.arc(mx, my - 25, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(mx - 30, my + 2, 60, 56, 20); ctx.fill();
+
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.arc(mx - 20, my - 18, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + 20, my - 18, 7, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.arc(mx - 12, my - 28, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(mx + 12, my - 28, 4, 0, Math.PI * 2); ctx.fill();
+
+    const bounce = Math.sin(t * 10) * 4;
+    drawMangaBolt(mx + 65, my - 35 + bounce, 0.95, 0.8, '#facc15');
+    drawMangaBolt(cx + 95, cy - 35 - bounce, 1.35, 0.15, '#eab308');
+    drawElectron(cx + 95, cy - 85 + ((t * 3.5) % 1) * 140, 9);
+    ctx.restore();
+  }
+
+  function drawAngryMomThunder(cx, cy, t) {
+    ctx.save();
+    const shake = Math.sin(t * 24) * 3;
+    const mx = cx + shake, my = cy + 40;
+    ctx.fillStyle = '#475569';
+    ctx.beginPath(); ctx.arc(mx, my - 58, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fdba74';
+    ctx.beginPath(); ctx.arc(mx, my - 32, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(mx - 12, my - 38); ctx.lineTo(mx - 3, my - 33); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mx + 12, my - 38); ctx.lineTo(mx + 3, my - 33); ctx.stroke();
+    ctx.fillStyle = '#f43f5e';
+    ctx.beginPath(); ctx.roundRect(mx - 28, my - 6, 56, 62, 16); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(mx - 18, my + 2, 36, 48);
+
+    const drop = Math.abs(Math.sin(t * 6)) * 8;
+    drawMangaBolt(mx - 42, cy - 68 + drop, 1.05, -0.25, '#ef4444');
+    drawMangaBolt(mx + 42, cy - 68 + drop, 1.05, 0.25, '#facc15');
+    drawElectron(mx, cy - 95 + ((t * 3) % 1) * 45, 9);
+    ctx.restore();
+  }
+  function drawHoldingHand(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#cbd5e1'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-24, -18, 48, 36, 12); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-16, -6); ctx.lineTo(16, -6); ctx.moveTo(-16, 6); ctx.lineTo(16, 6); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawClothIcon(cx, cy) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-42, -18, 84, 36, 12); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDoubleCupLeyden(cx, cy, veroPullAngle, isCharged) {
+    ctx.save();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(cx, cy + 20, 185, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath(); ctx.roundRect(cx - 84, cy + 10, 168, 130, [0, 0, 20, 20]); ctx.fill();
+
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.roundRect(cx - 92, cy - 65, 184, 208, [4, 4, 24, 24]); ctx.stroke();
+
+    ctx.fillStyle = isCharged ? '#38bdf8' : '#cbd5e1';
+    ctx.beginPath(); ctx.roundRect(cx - 76, cy + 4, 152, 126, [0, 0, 16, 16]); ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(cx - 82, cy - 82, 164, 210, [4, 4, 18, 18]); ctx.fill(); ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx - 82, cy - 65);
+    ctx.rotate(-0.55 - veroPullAngle);
+    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-7, -110, 14, 114, 6); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+    const angle = -0.55 - veroPullAngle;
+    return {
+      tipX: (cx - 82) + Math.sin(angle) * 105,
+      tipY: (cy - 65) - Math.cos(angle) * 105
+    };
+  }
+
+  function drawEndOverlay() {
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillRect(0, 0, 1280, 720);
+
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('だいたい', 420, 225);
+
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 52px sans-serif';
+    ctx.fillText('3分で詳しくなる電気の話', 640, 285);
+
+    ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('VOICEVOX:ずんだもん', 640, 328);
+
+    ctx.beginPath(); ctx.arc(640, 415, 44, 0, Math.PI * 2);
+    ctx.fillStyle = '#0284c7'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#38bdf8'; ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(640, 415, 20, -Math.PI * 0.75, Math.PI * 0.75); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(622, 396); ctx.lineTo(635, 393); ctx.lineTo(626, 407); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('クリックして最初から見る', 640, 490);
+    ctx.restore();
+  }
+  function renderScene(t) {
+    // 【0:00〜0:05】最初の5秒間タイトル（「VOICEVOX:ずんだもん」記載）
+    if (t < 5) {
+      drawCleanCanvas();
+      ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 14;
+      ctx.beginPath(); ctx.arc(640, 320, 215, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.save();
+      ctx.translate(335, 225);
+      ctx.rotate(-0.22);
+      ctx.fillStyle = '#0284c7';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('だいたい', 0, 0);
+      ctx.restore();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 60px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('3分で詳しくなる電気の話', 640, 315);
+
+      // タイトル下にクレジット記載
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('VOICEVOX:ずんだもん', 640, 362);
+
+      if (t === 0) {
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath(); ctx.roundRect(510, 405, 260, 48, 24); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 18px sans-serif';
+        ctx.fillText('クリックして再生スタート', 640, 436);
+      }
+      return;
+    }
+
+    // 【0:05〜0:35】導入30秒間（各カット余裕を持たせた時間配分）
+    if (t >= 5 && t < 35) {
+      // カット1（0:05〜0:12）
+      if (t < 12) {
+        drawCleanCanvas();
+        const pulse = 1 + Math.sin(t * 4.5) * 0.04;
+        ctx.save();
+        ctx.translate(640, 300); ctx.scale(pulse, pulse);
+        ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 145px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('？', 0, 48);
+        ctx.restore();
+
+        drawSubtitle('皆さんはなぜ静電気が起こるか知っていますか？');
+        return;
+      }
+
+      // カット2（0:12〜0:22）
+      if (t < 22) {
+        drawCleanCanvas();
+        drawTopHeader('EVERYDAY & LAB', 'いろいろな場面で起きる静電気');
+
+        ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(140, 120, 460, 380, 20); ctx.fill(); ctx.stroke();
+        drawDoorknobSpark(340, 290, t);
+        ctx.fillStyle = '#1e293b'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('ドアノブ', 370, 465);
+
+        ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(680, 120, 460, 380, 20); ctx.fill(); ctx.stroke();
+        const tip = drawDoubleCupLeyden(910, 285, 0.1, true);
+        if (Math.random() > 0.4) {
+          ctx.strokeStyle = '#0ea5e9';
+          drawRealisticLightning(tip.tipX, tip.tipY, tip.tipX + 35, tip.tipY - 15, 20, 3.5);
+        }
+        ctx.fillStyle = '#1e293b'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('ライデン瓶の実験', 910, 465);
+
+        drawSubtitle('日常の生活の中やライデン瓶の実験など、色々な場面で静電気が起きますよね。');
+        return;
+      }
+
+      // カット3（0:22〜0:28）
+      if (t < 28) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 1280, 720);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 52px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('いったい何が起こってるの？', 640, 345);
+
+        drawSubtitle('いったい何が起こっているのでしょう？');
+        return;
+      }
+
+      // カット4（0:28〜0:35）
+      drawCleanCanvas();
+      ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(640, 320, 180, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.fillStyle = '#0284c7';
+      ctx.font = 'bold 64px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('知ってみよう！', 640, 342);
+
+      drawSubtitle('早速その仕組みについて知ってみましょう！');
+      return;
+    }
+    // 【0:35〜1:48】電子の話（73秒間：各パート＋3秒延長でセリフがゆったり収まる）
+    if (t >= 35 && t < 108) {
+      drawCleanCanvas();
+
+      // ステップA（0:35〜0:52：17秒間）：すべては「原子」でできている
+      if (t < 52) {
+        drawTopHeader('PART 01', '世の中のものはすべて「原子」でできている');
+
+        ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(240, 105, 800, 415, 24); ctx.fill(); ctx.stroke();
+
+        ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(640, 290, 210, 85, 0.3, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(640, 290, 210, 85, -0.3, 0, Math.PI * 2); ctx.stroke();
+
+        drawProton(622, 282, 26);
+        drawProton(658, 298, 26);
+
+        const a1 = t * 2.8;
+        const a2 = t * 2.8 + Math.PI;
+        drawElectron(640 + Math.cos(a1)*210*Math.cos(0.3) - Math.sin(a1)*85*Math.sin(0.3),
+                     290 + Math.cos(a1)*210*Math.sin(0.3) + Math.sin(a1)*85*Math.cos(0.3), 16);
+        drawElectron(640 + Math.cos(a2)*210*Math.cos(-0.3) - Math.sin(a2)*85*Math.sin(-0.3),
+                     290 + Math.cos(a2)*210*Math.sin(-0.3) + Math.sin(a2)*85*Math.cos(-0.3), 16);
+
+        ctx.fillStyle = '#0369a1'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('超ミニサイズの粒「原子（げんし）」', 640, 470);
+
+        drawSubtitle(
+          'スマホも机も人間の体も、すべて「原子」という超ミニサイズの粒でできています。',
+          '1センチの中に1億個も並ぶほど小さな粒が、すべてのものの正体です。'
+        );
+        return;
+      }
+
+      // ステップB（0:52〜1:09：17秒間）：陽子と電子
+      if (t < 69) {
+        drawTopHeader('PART 01', '原子の中にある「2種類の電気」');
+
+        ctx.fillStyle = '#fef2f2'; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(140, 105, 470, 415, 20); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.roundRect(315, 315, 120, 16, 8); ctx.fill();
+        drawProton(375, 270, 42);
+
+        ctx.fillStyle = '#dc2626'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('陽子（ようし）：プラス電気', 375, 385);
+        ctx.fillStyle = '#475569'; ctx.font = 'bold 21px sans-serif';
+        ctx.fillText('重くて、その場から動かない！', 375, 435);
+
+        ctx.fillStyle = '#f0f9ff'; ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(670, 105, 470, 415, 20); ctx.fill(); ctx.stroke();
+
+        ctx.globalAlpha = 0.25; drawProton(905, 250, 22); ctx.globalAlpha = 1.0;
+        ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(905, 250, 110, 48, 0, 0, Math.PI * 2); ctx.stroke();
+
+        const orbitAngle = t * 3.0;
+        drawElectron(905 + Math.cos(orbitAngle) * 110, 250 + Math.sin(orbitAngle) * 48, 19);
+
+        ctx.fillStyle = '#0284c7'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('電子（でんし）：マイナス電気', 905, 385);
+        ctx.fillStyle = '#475569'; ctx.font = 'bold 21px sans-serif';
+        ctx.fillText('とっても軽くて、こするとすぐ動く！', 905, 435);
+
+        drawSubtitle(
+          '原子の中には、動かないプラスの「陽子」と、身軽に動くマイナスの「電子」が入っています。',
+          'ふだんは同じ数でバランスが取れているため、電気は外に現れません。'
+        );
+        return;
+      }
+
+      // ステップC（1:09〜1:26：17秒間）：こするとマイナス電子が引っ越しする仕組み
+      if (t < 86) {
+        drawTopHeader('PART 01', 'こすると「マイナス電子」が引っ越しする！');
+
+        ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(180, 140, 360, 340, 20); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(740, 140, 360, 340, 20); ctx.fill(); ctx.stroke();
+
+        for (let i = 0; i < 4; i++) {
+          drawProton(270 + (i % 2) * 180, 230 + Math.floor(i / 2) * 150, 24);
+          drawProton(830 + (i % 2) * 180, 230 + Math.floor(i / 2) * 150, 24);
+        }
+
+        const moveRatio = Math.min(1, (t - 69) / 10);
+        drawElectron(310, 230, 14);
+        drawElectron(870, 230, 14);
+        drawElectron(1050, 230, 14);
+        drawElectron(870, 380, 14);
+        drawElectron(1050, 380, 14);
+
+        const jumpX = 480 + moveRatio * 320;
+        drawElectron(jumpX, 260, 16);
+        drawElectron(jumpX - 40, 350, 16);
+
+        ctx.fillStyle = '#0284c7'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('➡', 640, 315);
+
+        drawSubtitle(
+          '物をこすり合わせると、軽くて身軽なマイナス電子だけが片方に引っ越しして、電気の偏りが生まれます。',
+          '実は、世の中で使われている「電気」は、みんなこのマイナス電気の働きなんです！'
+        );
+        return;
+      }
+
+      // ステップD（1:26〜1:48：22秒間）：みんなマイナス電気3連発
+      const subPhase = t - 86;
+      drawTopHeader('POINT', '世の中の電気はみんな「マイナスの電気」！');
+
+      ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(80, 130, 340, 340, 18); ctx.fill(); ctx.stroke();
+      drawOutletFlow(240, 280, t);
+      ctx.fillStyle = '#0284c7'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('これも！', 250, 435);
+
+      if (subPhase >= 7) {
+        ctx.fillStyle = '#fefce8'; ctx.strokeStyle = '#eab308'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(470, 130, 340, 340, 18); ctx.fill(); ctx.stroke();
+        drawElectricMascotThunder(640, 280, t);
+        ctx.fillStyle = '#ca8a04'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('これも！', 640, 435);
+      }
+
+      if (subPhase >= 14) {
+        ctx.fillStyle = '#fef2f2'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(860, 130, 340, 340, 18); ctx.fill(); ctx.stroke();
+        drawAngryMomThunder(1030, 280, t);
+        ctx.fillStyle = '#dc2626'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('みんなマイナス電気！', 1030, 435);
+      }
+
+      drawSubtitle(
+        subPhase < 7
+          ? 'コンセントにプラグを挿して家電に流れる電気も…'
+          : (subPhase < 14 ? '10万ボルトの電撃や空から落ちてくる雷も…' : 'お母さんが怒ったときに落ちる雷も、みんなマイナスの電気なんです！')
+      );
+      return;
+    }
+    // 【1:48〜3:01】ライデン瓶の説明（全73秒：各ステップ24〜26秒でセリフが完全に収まる）
+    if (t >= 108 && t < 181) {
+      drawCleanCanvas();
+      const phase = t - 108; // 0〜73秒
+
+      const jarX = 820;
+      const jarY = 330;
+
+      let veroPull = 0;
+      if (phase >= 26 && phase < 52) {
+        const approach = Math.min(1, (phase - 26) / 1.5);
+        veroPull = approach * (0.22 + Math.sin(t * 7) * 0.03);
+      }
+
+      const isCharged = phase >= 30 && phase < 52.4;
+      const veroTip = drawDoubleCupLeyden(jarX, jarY, veroPull, isCharged);
+
+      // 1項目目（0〜26秒：v11=0〜13秒, v12=13〜26秒）
+      if (phase < 26) {
+        sparkPlayed = false;
+        drawTopHeader('STEP 01', '① こすることでパイプに電子がたまる');
+
+        const pipeX = 330;
+        const pipeTop = 125;
+        const pipeH = 330;
+
+        ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(pipeX - 18, pipeTop, 36, pipeH, 10); ctx.fill(); ctx.stroke();
+
+        drawHoldingHand(pipeX, pipeTop + pipeH - 50);
+
+        const rubProg = Math.min(1, phase / 12);
+        const rubCycle = rubProg * 10 * Math.PI * 2;
+        const rubY = (pipeTop + 80) + Math.sin(rubCycle) * 50;
+        drawClothIcon(pipeX, rubY);
+
+        const tipElectrons = Math.min(10, Math.floor(rubProg * 10) + 1);
+        for (let i = 0; i < tipElectrons; i++) {
+          const side = i % 2 === 0 ? -22 : 22;
+          const ey = pipeTop + 18 + Math.floor(i / 2) * 28;
+          drawElectron(pipeX + side, ey, 8.5);
+        }
+
+        drawSubtitle(
+          phase < 13
+            ? 'まずは塩ビパイプの下を手で持ち、先端側を雑巾で10回高速でこすります。'
+            : 'こすられることで雑巾からパイプの先端へ、身軽なマイナス電子が移動してたまります。',
+          phase < 13
+            ? '全体ではなく、パイプの先側だけを素早くこするのがポイントです。'
+            : 'これでパイプの先端はマイナス電気でいっぱいになりました！'
+        );
+      }
+      // 2項目目（26〜52秒：v13=26〜39秒, v14=39〜52秒）
+      else if (phase < 52) {
+        sparkPlayed = false;
+        drawTopHeader('STEP 02', '② ベロに沿わせて内側に電子を移しためる');
+
+        const sub = phase - 26;
+        const moveProg = Math.min(1, sub / 1.5);
+        const pipeX = 330 + moveProg * (570 - 330);
+        const pipeY = 290 - moveProg * 30;
+        const tiltAngle = moveProg * -0.48;
+
+        ctx.save();
+        ctx.translate(pipeX, pipeY);
+        ctx.rotate(tiltAngle);
+
+        ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(-18, -165, 36, 330, 10); ctx.fill(); ctx.stroke();
+
+        drawHoldingHand(0, 115);
+
+        const transferProg = Math.max(0, Math.min(1, (sub - 1.5) / 20));
+        const remainCount = Math.max(0, Math.floor((1 - transferProg) * 10));
+        for (let i = 0; i < remainCount; i++) {
+          const side = i % 2 === 0 ? -22 : 22;
+          const ey = -147 + Math.floor(i / 2) * 28;
+          drawElectron(side, ey, 8.5);
+        }
+        ctx.restore();
+
+        if (moveProg >= 1 && transferProg < 0.98) {
+          const flowProg = (t * 1.6) % 1;
+          let fx, fy;
+          if (flowProg < 0.3) {
+            const p = flowProg / 0.3;
+            fx = 630 + (veroTip.tipX - 630) * p;
+            fy = 135 + (veroTip.tipY - 135) * p;
+          } else if (flowProg < 0.65) {
+            const p = (flowProg - 0.3) / 0.35;
+            fx = veroTip.tipX + ((jarX - 82) - veroTip.tipX) * p;
+            fy = veroTip.tipY + ((jarY - 65) - veroTip.tipY) * p;
+          } else {
+            const p = (flowProg - 0.65) / 0.35;
+            fx = (jarX - 82) + p * 82;
+            fy = (jarY - 65) + p * 135;
+          }
+          drawElectron(fx, fy, 8.5);
+        }
+
+        const storedCount = Math.min(14, Math.floor(transferProg * 14) + 1);
+        for (let i = 0; i < storedCount; i++) {
+          const bx = (jarX - 52) + (i % 7) * 17;
+          const by = (jarY + 35) + Math.floor(i / 7) * 55 + Math.sin(t * 6 + i) * 2;
+          drawElectron(bx, by, 8);
+        }
+
+        drawSubtitle(
+          sub < 13
+            ? '次に、アルミのベロに触れないよう斜めに沿わせると、ベロが引き寄せられて少し動きます。'
+            : '移ったマイナス電子は、2つのコップの間にある内側のアルミホイルにどんどんたまります。',
+          sub < 13
+            ? 'パイプからベロへと、マイナス電子が次々と飛び移っていきます。'
+            : 'プラスチックコップが壁になって外へ逃がさないため、電気をたくさん貯金できるのです。'
+        );
+      }
+      // 3項目目（52〜73秒：v15=52〜65秒, v16=65〜73秒）
+      else {
+        const dischargeAge = phase - 52;
+        drawTopHeader('STEP 03', '③ 外側アルミとベロをつないでバチッ！');
+
+        if (!sparkPlayed && isPlaying) { playRichSparkSound(); sparkPlayed = true; }
+
+        if (dischargeAge < 0.4) {
+          const flashAlpha = 1 - (dischargeAge / 0.4);
+          const radGrad = ctx.createRadialGradient(veroTip.tipX, veroTip.tipY, 5, veroTip.tipX, veroTip.tipY, 360);
+          radGrad.addColorStop(0, `rgba(255, 255, 255, ${0.95 * flashAlpha})`);
+          radGrad.addColorStop(0.3, `rgba(56, 189, 248, ${0.75 * flashAlpha})`);
+          radGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = radGrad;
+          ctx.fillRect(0, 0, 1280, 720);
+        }
+
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(jarX + 84, jarY + 75);
+        ctx.quadraticCurveTo(jarX + 160, jarY - 120, veroTip.tipX + 16, veroTip.tipY - 8);
+        ctx.stroke();
+
+        if (dischargeAge < 1.5) {
+          ctx.save();
+          ctx.strokeStyle = '#0ea5e9'; ctx.shadowBlur = 18; ctx.shadowColor = '#0284c7';
+          drawRealisticLightning(veroTip.tipX, veroTip.tipY, veroTip.tipX + 22, veroTip.tipY - 10, 26, 5);
+          ctx.strokeStyle = '#ffffff'; ctx.shadowBlur = 8; ctx.shadowColor = '#ffffff';
+          drawRealisticLightning(veroTip.tipX, veroTip.tipY, veroTip.tipX + 22, veroTip.tipY - 10, 16, 2.5);
+          ctx.restore();
+        }
+
+        const remainAfter = Math.max(0, Math.floor((1 - Math.min(1, dischargeAge / 2.0)) * 14));
+        for (let i = 0; i < remainAfter; i++) {
+          const bx = (jarX - 52) + (i % 7) * 17;
+          const by = (jarY + 35) + Math.floor(i / 7) * 55;
+          drawElectron(bx, by, 8);
+        }
+
+        drawSubtitle(
+          dischargeAge < 13
+            ? '最後に、外側のアルミとベロを接続すると、たまったマイナス電子が一気に流れて「バチッ！」'
+            : '電気がすべて外へ逃げ切ると、ライデン瓶の中はもとの静かな状態に戻ります。',
+          dischargeAge < 13
+            ? '内側と外側がつながることで、激しい火花と音が一瞬で発生します！'
+            : 'これが、2つのコップとアルミホイルで静電気をためて放電させるライデン瓶の仕組みです。'
+        );
+      }
+      return;
+    }
+    // 【3:01〜3:18】プラズマとオーロラの話（17秒間）
+    if (t >= 181 && t < 198) {
+      sparkPlayed = false;
+      const grad = ctx.createLinearGradient(0, 0, 0, 540);
+      grad.addColorStop(0, '#0f172a'); grad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, 1280, 720);
+
+      ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.roundRect(56, 28, 124, 30, 15); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('COLUMN', 118, 48);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('宇宙の電気：プラズマとオーロラ', 196, 54);
+
+      const sunGrad = ctx.createRadialGradient(150, 215, 20, 150, 215, 95);
+      sunGrad.addColorStop(0, '#fef08a');
+      sunGrad.addColorStop(0.55, '#f59e0b');
+      sunGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.beginPath(); ctx.arc(150, 215, 95, 0, Math.PI * 2);
+      ctx.fillStyle = sunGrad; ctx.fill();
+
+      for (let i = 0; i < 12; i++) {
+        const prog = ((t * 0.85 + i * 0.16) % 1);
+        const px = 225 + prog * 440;
+        const py = 215 + (i % 3 - 1) * 35 + Math.sin(t * 4 + i) * 10;
+        drawElectron(px, py, 8);
+      }
+
+      for (let i = 0; i < 18; i++) {
+        const ax = 680 + i * 26;
+        const wave = Math.sin(t * 3 + i * 0.4) * 22;
+        const auroraGrad = ctx.createLinearGradient(ax, 150 + wave, ax, 470);
+        auroraGrad.addColorStop(0, 'rgba(52, 211, 153, 0)');
+        auroraGrad.addColorStop(0.5, 'rgba(52, 211, 153, 0.8)');
+        auroraGrad.addColorStop(1, 'rgba(167, 139, 250, 0.1)');
+        ctx.fillStyle = auroraGrad;
+        ctx.fillRect(ax, 150 + wave, 18, 320);
+      }
+
+      drawSubtitle(
+        '太陽から出た電気の粒（プラズマ）が、地球の空気中の窒素や酸素にぶつかって光るのがオーロラ！',
+        '実は、夜空にゆらめく美しいオーロラも静電気と同じ「電気の粒」の働きなんだよ。'
+      );
+      return;
+    }
+
+    // 【3:18〜3:35】まとめ（17秒間）＆終了リプレイ画面
+    if (t >= 198) {
+      drawCleanCanvas();
+      drawTopHeader('SUMMARY', '今日のまとめ');
+
+      const points = [
+        { num: '01', text: 'すべてのものは「動かないプラス」と「動くマイナス」でできている' },
+        { num: '02', text: 'コンセントも雷も、世の中の電気はみんな「マイナスの電気」の働き' },
+        { num: '03', text: 'ライデン瓶にためた電気をつないで逃がすと「バチッ！」と光や音が出る' }
+      ];
+
+      points.forEach((pt, idx) => {
+        const y = 125 + idx * 125;
+        ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(170, y, 940, 92, 16); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath(); ctx.roundRect(195, y + 21, 58, 50, 12); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 21px monospace'; ctx.textAlign = 'center';
+        ctx.fillText(pt.num, 224, y + 53);
+
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(pt.text, 275, y + 53);
+      });
+
+      drawSubtitle(
+        '冬にドアノブでバチッとくるのも、体の中にたまったマイナス電気が逃げ出すから！',
+        '身の回りの不思議な現象も、小さな粒の動きがわかると面白いね。'
+      );
+
+      if (t >= TOTAL_DURATION) {
+        drawEndOverlay();
+      }
+    }
+  }
+
+  function loop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const delta = (timestamp - lastTimestamp) / 1000;
+    lastTimestamp = timestamp;
+
+    if (isPlaying && !isDraggingSeek) {
+      currentTime += delta;
+      if (currentTime >= TOTAL_DURATION) {
+        currentTime = TOTAL_DURATION;
+        isPlaying = false;
+        iconPlay.style.display = 'block';
+        iconPause.style.display = 'none';
+        sidebarStatus.classList.add('paused');
+        statusText.textContent = 'ENDED';
+        stopVoiceAudio();
+      }
+      updateUI();
+    }
+
+    syncVoiceTracks(currentTime);
+    renderScene(currentTime);
+    requestAnimationFrame(loop);
+  }
+
+  updateUI();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
