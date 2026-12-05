@@ -231,7 +231,7 @@
   const statusText = document.getElementById('statusText');
   const sidebarList = document.getElementById('sidebarList');
 
-  const TOTAL_DURATION = 275;
+  const TOTAL_DURATION = 232;
   let currentTime = 0;
   let isPlaying = false;
   let isMuted = false;
@@ -239,27 +239,27 @@
   let lastTimestamp = 0;
   let sparkPlayed = false;
 
-  // スッキリ連番（voice_01.wav 〜 voice_19.wav）
+  // 実測秒数＋2秒で完全同期させたタイムライン
   const VOICE_TRACKS = [
-    { key: "v01", time: 5.0,   file: "voice_01.wav" }, // 0:05〜0:12 (7秒) 問いかけ
-    { key: "v02", time: 12.0,  file: "voice_02.wav" }, // 0:12〜0:23 (11秒) ドアノブ＆実験
-    { key: "v03", time: 23.0,  file: "voice_03.wav" }, // 0:23〜0:29 (6秒) いったい何が
-    { key: "v04", time: 29.0,  file: "voice_04.wav" }, // 0:29〜0:36 (7秒) 知ってみよう
-    { key: "v05", time: 36.0,  file: "voice_05.wav" }, // 0:36〜0:54 (18秒) 原子の話
-    { key: "v06", time: 54.0,  file: "voice_06.wav" }, // 0:54〜1:12 (18秒) 陽子と電子
-    { key: "v07", time: 72.0,  file: "voice_07.wav" }, // 1:12〜1:32 (20秒) プラスとマイナスってなんなの？
-    { key: "v08", time: 92.0,  file: "voice_08.wav" }, // 1:32〜1:50 (18秒) こすると電子が引っ越し
-    { key: "v09", time: 110.0, file: "voice_09.wav" }, // 1:50〜1:57 (7秒) コンセントも
-    { key: "v10", time: 117.0, file: "voice_10.wav" }, // 1:57〜2:04 (7秒) 10万ボルトも
-    { key: "v11", time: 124.0, file: "voice_11.wav" }, // 2:04〜2:13 (9秒) お母さんの雷も
-    { key: "v12", time: 133.0, file: "voice_12.wav" }, // 2:13〜2:45 (32秒) ライデン瓶①（前半16秒＋後半16秒の1トラック化もOK、下で2分割のまま対応）
-    { key: "v13", time: 149.0, file: "voice_13.wav" }, // 2:29〜2:45 (16秒) ライデン瓶①-2
-    { key: "v14", time: 165.0, file: "voice_14.wav" }, // 2:45〜3:01 (16秒) ライデン瓶②-1
-    { key: "v15", time: 181.0, file: "voice_15.wav" }, // 3:01〜3:17 (16秒) ライデン瓶②-2
-    { key: "v16", time: 197.0, file: "voice_16.wav" }, // 3:17〜3:33 (16秒) ライデン瓶③-1
-    { key: "v17", time: 213.0, file: "voice_17.wav" }, // 3:33〜3:49 (16秒) ライデン瓶③-2
-    { key: "v18", time: 229.0, file: "voice_18.wav" }, // 3:49〜4:11 (22秒) プラズマとオーロラ
-    { key: "v19", time: 251.0, file: "voice_19.wav" }  // 4:11〜4:35 (24秒) 今日のまとめ
+    { key: "v01", time: 5.0,   file: "voice_01.wav" }, // 0:05〜0:10 (5秒)
+    { key: "v02", time: 10.0,  file: "voice_02.wav" }, // 0:10〜0:19 (9秒)
+    { key: "v03", time: 19.0,  file: "voice_03.wav" }, // 0:19〜0:23 (4秒)
+    { key: "v04", time: 23.0,  file: "voice_04.wav" }, // 0:23〜0:28 (5秒)
+    { key: "v05", time: 28.0,  file: "voice_05.wav" }, // 0:28〜0:44 (16秒)
+    { key: "v06", time: 44.0,  file: "voice_06.wav" }, // 0:44〜1:01 (17秒)
+    { key: "v07", time: 61.0,  file: "voice_07.wav" }, // 1:01〜1:16 (15秒)
+    { key: "v08", time: 76.0,  file: "voice_08.wav" }, // 1:16〜1:33 (17秒)
+    { key: "v09", time: 93.0,  file: "voice_09.wav" }, // 1:33〜1:38 (5秒)
+    { key: "v10", time: 98.0,  file: "voice_10.wav" }, // 1:38〜1:44 (6秒)
+    { key: "v11", time: 104.0, file: "voice_11.wav" }, // 1:44〜1:51 (7秒)
+    { key: "v12", time: 111.0, file: "voice_12.wav" }, // 1:51〜2:06 (15秒)
+    { key: "v13", time: 126.0, file: "voice_13.wav" }, // 2:06〜2:18 (12秒)
+    { key: "v14", time: 138.0, file: "voice_14.wav" }, // 2:18〜2:32 (14秒)
+    { key: "v15", time: 152.0, file: "voice_15.wav" }, // 2:32〜2:47 (15秒)
+    { key: "v16", time: 167.0, file: "voice_16.wav" }, // 2:47〜3:01 (14秒)
+    { key: "v17", time: 181.0, file: "voice_17.wav" }, // 3:01〜3:16 (15秒)
+    { key: "v18", time: 196.0, file: "voice_18.wav" }, // 3:16〜3:33 (17秒)
+    { key: "v19", time: 213.0, file: "voice_19.wav" }  // 3:33〜3:52 (19秒)
   ];
 
   let currentVoiceAudio = null;
@@ -293,18 +293,17 @@
   }
 
   const CHAPTERS = [
-    { time: 0,   label: "0:00", title: "だいたい5分で詳しくなる電気の話", tag: "TITLE" },
+    { time: 0,   label: "0:00", title: "だいたい4分で詳しくなる電気の話", tag: "TITLE" },
     { time: 5,   label: "0:05", title: "導入：なぜ静電気が起こるの？", tag: "INTRO" },
-    { time: 36,  label: "0:36", title: "原子と陽子・電子のひみつ", tag: "ATOMS" },
-    { time: 72,  label: "1:12", title: "プラスとマイナスってなんなの？", tag: "TEAM +-" },
-    { time: 110, label: "1:50", title: "世の中みんなマイナス電気！", tag: "EXAMPLES" },
-    { time: 133, label: "2:13", title: "ライデン瓶の実験①：こする", tag: "STEP 01" },
-    { time: 165, label: "2:45", title: "ライデン瓶の実験②：移してためる", tag: "STEP 02" },
-    { time: 197, label: "3:17", title: "ライデン瓶の実験③：バチッ！", tag: "STEP 03" },
-    { time: 229, label: "3:49", title: "宇宙の電気：プラズマとオーロラ", tag: "AURORA" },
-    { time: 251, label: "4:11", title: "まとめ：今日のポイント", tag: "SUMMARY" }
+    { time: 28,  label: "0:28", title: "原子と陽子・電子のひみつ", tag: "ATOMS" },
+    { time: 61,  label: "1:01", title: "プラスとマイナスってなんなの？", tag: "TEAM +-" },
+    { time: 93,  label: "1:33", title: "世の中みんなマイナス電気！", tag: "EXAMPLES" },
+    { time: 111, label: "1:51", title: "ライデン瓶の実験①：こする", tag: "STEP 01" },
+    { time: 138, label: "2:18", title: "ライデン瓶の実験②：移してためる", tag: "STEP 02" },
+    { time: 167, label: "2:47", title: "ライデン瓶の実験③：バチッ！", tag: "STEP 03" },
+    { time: 196, label: "3:16", title: "宇宙の電気：プラズマとオーロラ", tag: "AURORA" },
+    { time: 213, label: "3:33", title: "まとめ：今日のポイント", tag: "SUMMARY" }
   ];
-
 
   CHAPTERS.forEach((ch, idx) => {
     const card = document.createElement('div');
@@ -711,7 +710,7 @@
     ctx.restore();
   }
   function renderScene(t) {
-    // 【0:00〜0:05】最初の5秒間タイトル（「だいたい5分で詳しくなる電気の話」＋VOICEVOX表記）
+    // 【0:00〜0:05】タイトル（5秒）
     if (t < 5) {
       drawCleanCanvas();
       ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 14;
@@ -729,7 +728,7 @@
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 60px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('5分で詳しくなる電気の話', 640, 315);
+      ctx.fillText('4分で詳しくなる電気の話', 640, 315);
 
       ctx.fillStyle = '#475569';
       ctx.font = 'bold 20px sans-serif';
@@ -744,9 +743,9 @@
       return;
     }
 
-    // 【0:05〜0:36】導入31秒間
-    if (t >= 5 && t < 36) {
-      if (t < 12) {
+    // 【0:05〜0:28】導入（v01:5〜10, v02:10〜19, v03:19〜23, v04:23〜28）
+    if (t >= 5 && t < 28) {
+      if (t < 10) {
         drawCleanCanvas();
         const pulse = 1 + Math.sin(t * 4.5) * 0.04;
         ctx.save();
@@ -754,12 +753,11 @@
         ctx.fillStyle = '#f59e0b'; ctx.font = 'bold 145px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('？', 0, 48);
         ctx.restore();
-
         drawSubtitle('皆さんはなぜ静電気が起こるか知っていますか？');
         return;
       }
 
-      if (t < 23) {
+      if (t < 19) {
         drawCleanCanvas();
         drawTopHeader('EVERYDAY & LAB', 'いろいろな場面で起きる静電気');
 
@@ -783,15 +781,10 @@
         return;
       }
 
-      if (t < 29) {
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, 1280, 720);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 52px sans-serif';
-        ctx.textAlign = 'center';
+      if (t < 23) {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 1280, 720);
+        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 52px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('いったい何が起こってるの？', 640, 345);
-
         drawSubtitle('いったい何が起こっているのでしょう？');
         return;
       }
@@ -799,23 +792,17 @@
       drawCleanCanvas();
       ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 10;
       ctx.beginPath(); ctx.arc(640, 320, 180, 0, Math.PI * 2); ctx.stroke();
-
-      ctx.fillStyle = '#0284c7';
-      ctx.font = 'bold 64px sans-serif';
-      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0284c7'; ctx.font = 'bold 64px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('知ってみよう！', 640, 342);
-
       drawSubtitle('早速その仕組みについて知ってみましょう！');
       return;
     }
-
-    // 【0:36〜1:12】原子と陽子・電子の基本（各18秒）
-    if (t >= 36 && t < 72) {
+    // 【0:28〜1:01】原子・陽子と電子（v05:28〜44, v06:44〜61）
+    if (t >= 28 && t < 61) {
       drawCleanCanvas();
 
-      if (t < 54) {
+      if (t < 44) {
         drawTopHeader('PART 01', '世の中のものはすべて「原子」でできている');
-
         ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.roundRect(240, 105, 800, 415, 24); ctx.fill(); ctx.stroke();
 
@@ -826,8 +813,7 @@
         drawProton(622, 282, 26);
         drawProton(658, 298, 26);
 
-        const a1 = t * 2.8;
-        const a2 = t * 2.8 + Math.PI;
+        const a1 = t * 2.8, a2 = t * 2.8 + Math.PI;
         drawElectron(640 + Math.cos(a1)*210*Math.cos(0.3) - Math.sin(a1)*85*Math.sin(0.3),
                      290 + Math.cos(a1)*210*Math.sin(0.3) + Math.sin(a1)*85*Math.cos(0.3), 16);
         drawElectron(640 + Math.cos(a2)*210*Math.cos(-0.3) - Math.sin(a2)*85*Math.sin(-0.3),
@@ -844,13 +830,10 @@
       }
 
       drawTopHeader('PART 01', '原子の中にある「2種類の電気」');
-
       ctx.fillStyle = '#fef2f2'; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(140, 105, 470, 415, 20); ctx.fill(); ctx.stroke();
-
       ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.roundRect(315, 315, 120, 16, 8); ctx.fill();
       drawProton(375, 270, 42);
-
       ctx.fillStyle = '#dc2626'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('陽子（ようし）：プラス電気', 375, 385);
       ctx.fillStyle = '#475569'; ctx.font = 'bold 21px sans-serif';
@@ -858,14 +841,11 @@
 
       ctx.fillStyle = '#f0f9ff'; ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(670, 105, 470, 415, 20); ctx.fill(); ctx.stroke();
-
       ctx.globalAlpha = 0.25; drawProton(905, 250, 22); ctx.globalAlpha = 1.0;
       ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(905, 250, 110, 48, 0, 0, Math.PI * 2); ctx.stroke();
-
       const orbitAngle = t * 3.0;
       drawElectron(905 + Math.cos(orbitAngle) * 110, 250 + Math.sin(orbitAngle) * 48, 19);
-
       ctx.fillStyle = '#0284c7'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('電子（でんし）：マイナス電気', 905, 385);
       ctx.fillStyle = '#475569'; ctx.font = 'bold 21px sans-serif';
@@ -877,39 +857,30 @@
       );
       return;
     }
-    // 【1:12〜1:32】新規追加：プラスとマイナスってなんなの？（小学生向けに磁石のルールで楽しく解説）
-    if (t >= 72 && t < 92) {
+    // 【1:01〜1:16】プラスとマイナスってなんなの？（v07:61〜76）
+    if (t >= 61 && t < 76) {
       drawCleanCanvas();
       drawTopHeader('TEAM + & -', 'プラスとマイナスってなんなの？');
 
-      // 左カード：違うチーム（＋と−）は仲良しで引き合う！
       ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(120, 115, 490, 390, 20); ctx.fill(); ctx.stroke();
-
       const pull = Math.sin(t * 4) * 14;
       drawProton(300 + pull, 250, 36);
       drawElectron(430 - pull, 250, 26);
-
-      // ハート風の引き合い矢印
       ctx.fillStyle = '#ec4899'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('➡ 💕 ⬅', 365, 258);
-
       ctx.fillStyle = '#0f172a'; ctx.font = 'bold 24px sans-serif';
       ctx.fillText('違うチーム（＋ と −）', 365, 355);
       ctx.fillStyle = '#0284c7'; ctx.font = 'bold 22px sans-serif';
       ctx.fillText('磁石のN極とS極みたいに引き合う！', 365, 405);
 
-      // 右カード：同じチーム（−と−）は反発して逃げ出す！
       ctx.fillStyle = '#f0f9ff'; ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(670, 115, 490, 390, 20); ctx.fill(); ctx.stroke();
-
       const push = Math.abs(Math.sin(t * 4)) * 28;
       drawElectron(860 - push, 250, 26);
       drawElectron(970 + push, 250, 26);
-
       ctx.fillStyle = '#ef4444'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('⬅ 💥 ➡', 915, 258);
-
       ctx.fillStyle = '#0f172a'; ctx.font = 'bold 24px sans-serif';
       ctx.fillText('同じチーム（− と −）', 915, 355);
       ctx.fillStyle = '#dc2626'; ctx.font = 'bold 22px sans-serif';
@@ -922,8 +893,8 @@
       return;
     }
 
-    // 【1:32〜1:50】こするとマイナス電子が引っ越しする仕組み
-    if (t >= 92 && t < 110) {
+    // 【1:16〜1:33】こするとマイナス電子が引っ越しする仕組み（v08:76〜93）
+    if (t >= 76 && t < 93) {
       drawCleanCanvas();
       drawTopHeader('PART 01', 'こすると「マイナス電子」が引っ越しする！');
 
@@ -936,7 +907,7 @@
         drawProton(830 + (i % 2) * 180, 230 + Math.floor(i / 2) * 150, 24);
       }
 
-      const moveRatio = Math.min(1, (t - 92) / 10);
+      const moveRatio = Math.min(1, (t - 76) / 10);
       drawElectron(310, 230, 14);
       drawElectron(870, 230, 14);
       drawElectron(1050, 230, 14);
@@ -956,21 +927,18 @@
       );
       return;
     }
-    // 【1:50〜2:13】「これも」「これも」「これも、みんなマイナス電気！」（文字溢れ修正済み）
-    if (t >= 110 && t < 133) {
+    // 【1:33〜1:51】みんなマイナス電気3連発（v09:93〜98, v10:98〜104, v11:104〜111）
+    if (t >= 93 && t < 111) {
       drawCleanCanvas();
-      const subPhase = t - 110;
       drawTopHeader('POINT', '世の中の電気はみんな「マイナスの電気」！');
 
-      // カード1
       ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(80, 130, 340, 340, 18); ctx.fill(); ctx.stroke();
       drawOutletFlow(240, 280, t);
       ctx.fillStyle = '#0284c7'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('これも！', 250, 435);
 
-      // カード2
-      if (subPhase >= 7) {
+      if (t >= 98) {
         ctx.fillStyle = '#fefce8'; ctx.strokeStyle = '#eab308'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.roundRect(470, 130, 340, 340, 18); ctx.fill(); ctx.stroke();
         drawElectricMascotThunder(640, 280, t);
@@ -978,8 +946,7 @@
         ctx.fillText('これも！', 640, 435);
       }
 
-      // カード3（文字がはみ出さないようフォントサイズと2行バランスを最適化）
-      if (subPhase >= 14) {
+      if (t >= 104) {
         ctx.fillStyle = '#fef2f2'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.roundRect(860, 130, 340, 340, 18); ctx.fill(); ctx.stroke();
         drawAngryMomThunder(1030, 270, t);
@@ -989,45 +956,40 @@
       }
 
       drawSubtitle(
-        subPhase < 7
+        t < 98
           ? 'コンセントにプラグを挿して家電に流れる電気も…'
-          : (subPhase < 14 ? '10万ボルトの電撃や空から落ちてくる雷も…' : 'お母さんが怒ったときに落ちる雷も、みんなマイナスの電気なんです！')
+          : (t < 104 ? '10万ボルトの電撃や空から落ちてくる雷も…' : 'お母さんが怒ったときに落ちる雷も、みんなマイナスの電気なんです！')
       );
       return;
     }
-
-    // 【2:23〜3:59】ライデン瓶の説明（全96秒：各ステップ32秒ずつ確保し、後半の音声途切れを完全解消）
-    if (t >= 133 && t < 229) {
+    // 【1:51〜3:16】ライデン瓶（v12:111〜126, v13:126〜138, v14:138〜152, v15:152〜167, v16:167〜181, v17:181〜196）
+    if (t >= 111 && t < 196) {
       drawCleanCanvas();
-      const phase = t - 133; // 0〜96秒
 
       const jarX = 820;
       const jarY = 330;
 
       let veroPull = 0;
-      if (phase >= 32 && phase < 64) {
-        const approach = Math.min(1, (phase - 32) / 1.5);
+      if (t >= 138 && t < 167) {
+        const approach = Math.min(1, (t - 138) / 1.5);
         veroPull = approach * (0.22 + Math.sin(t * 7) * 0.03);
       }
 
-      const isCharged = phase >= 36 && phase < 64.4;
+      const isCharged = t >= 142 && t < 167.4;
       const veroTip = drawDoubleCupLeyden(jarX, jarY, veroPull, isCharged);
 
-      // ステップ1（0〜32秒：v11=0〜16秒, v12=16〜32秒）
-      if (phase < 32) {
+      // ステップ1（111〜138秒：v12=111〜126, v13=126〜138）
+      if (t < 138) {
         sparkPlayed = false;
         drawTopHeader('STEP 01', '① こすることでパイプに電子がたまる');
+        const sub = t - 111;
 
-        const pipeX = 330;
-        const pipeTop = 125;
-        const pipeH = 330;
-
+        const pipeX = 330, pipeTop = 125, pipeH = 330;
         ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.roundRect(pipeX - 18, pipeTop, 36, pipeH, 10); ctx.fill(); ctx.stroke();
-
         drawHoldingHand(pipeX, pipeTop + pipeH - 50);
 
-        const rubProg = Math.min(1, phase / 15);
+        const rubProg = Math.min(1, sub / 14);
         const rubCycle = rubProg * 10 * Math.PI * 2;
         const rubY = (pipeTop + 80) + Math.sin(rubCycle) * 50;
         drawClothIcon(pipeX, rubY);
@@ -1040,20 +1002,20 @@
         }
 
         drawSubtitle(
-          phase < 16
+          t < 126
             ? 'まずは塩ビパイプの下を手で持ち、先端側を雑巾で10回高速でこすります。'
             : 'こすられることで雑巾からパイプの先端へ、身軽なマイナス電子が移動してたまります。',
-          phase < 16
+          t < 126
             ? '全体ではなく、パイプの先側だけを素早くこするのがポイントです。'
             : 'これでパイプの先端はマイナス電気でいっぱいになりました！'
         );
       }
-      // ステップ2（32〜64秒：v13=32〜48秒, v14=48〜64秒）
-      else if (phase < 64) {
+      // ステップ2（138〜167秒：v14=138〜152, v15=152〜167）
+      else if (t < 167) {
         sparkPlayed = false;
         drawTopHeader('STEP 02', '② ベロに沿わせて内側に電子を移しためる');
 
-        const sub = phase - 32;
+        const sub = t - 138;
         const moveProg = Math.min(1, sub / 1.5);
         const pipeX = 330 + moveProg * (570 - 330);
         const pipeY = 290 - moveProg * 30;
@@ -1062,13 +1024,11 @@
         ctx.save();
         ctx.translate(pipeX, pipeY);
         ctx.rotate(tiltAngle);
-
         ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.roundRect(-18, -165, 36, 330, 10); ctx.fill(); ctx.stroke();
-
         drawHoldingHand(0, 115);
 
-        const transferProg = Math.max(0, Math.min(1, (sub - 1.5) / 24));
+        const transferProg = Math.max(0, Math.min(1, (sub - 1.5) / 22));
         const remainCount = Math.max(0, Math.floor((1 - transferProg) * 10));
         for (let i = 0; i < remainCount; i++) {
           const side = i % 2 === 0 ? -22 : 22;
@@ -1104,17 +1064,17 @@
         }
 
         drawSubtitle(
-          sub < 16
+          t < 152
             ? '次に、アルミのベロに触れないよう斜めに沿わせると、ベロが引き寄せられて少し動きます。'
             : '移ったマイナス電子は、2つのコップの間にある内側のアルミホイルにどんどんたまります。',
-          sub < 16
+          t < 152
             ? 'パイプからベロへと、マイナス電子が次々と飛び移っていきます。'
             : 'プラスチックコップが壁になって外へ逃がさないため、電気をたくさん貯金できるのです。'
         );
       }
-      // ステップ3（64〜96秒：v15=64〜80秒, v16=80〜96秒）
+      // ステップ3（167〜196秒：v16=167〜181, v17=181〜196）
       else {
-        const dischargeAge = phase - 64;
+        const dischargeAge = t - 167;
         drawTopHeader('STEP 03', '③ 外側アルミとベロをつないでバチッ！');
 
         if (!sparkPlayed && isPlaying) { playRichSparkSound(); sparkPlayed = true; }
@@ -1152,18 +1112,18 @@
         }
 
         drawSubtitle(
-          dischargeAge < 16
+          t < 181
             ? '最後に、外側のアルミとベロを接続すると、たまったマイナス電子が一気に流れて「バチッ！」'
             : '電気がすべて外へ逃げ切ると、ライデン瓶の中はもとの静かな状態に戻ります。',
-          dischargeAge < 16
+          t < 181
             ? '反発しあってたまったマイナス電子が一気に逃げ出し、激しい火花と音が発生します！'
             : 'これが、2つのコップとアルミホイルで静電気をためて放電させるライデン瓶の仕組みです。'
         );
       }
       return;
     }
-    // 【3:59〜4:21】プラズマとオーロラの話（22秒間たっぷり確保）
-    if (t >= 229 && t < 251) {
+    // 【3:16〜3:33】プラズマとオーロラ（v18:196〜213）
+    if (t >= 196 && t < 213) {
       sparkPlayed = false;
       const grad = ctx.createLinearGradient(0, 0, 0, 540);
       grad.addColorStop(0, '#0f172a'); grad.addColorStop(1, '#1e293b');
@@ -1204,9 +1164,8 @@
       );
       return;
     }
-
-    // 【4:21〜4:45】まとめ（24秒間たっぷり確保）＆終了リプレイ画面
-    if (t >= 251) {
+    // 【3:33〜3:52】まとめ（v19:213〜232）＆終了リプレイ画面
+    if (t >= 213) {
       drawCleanCanvas();
       drawTopHeader('SUMMARY', '今日のまとめ');
 
